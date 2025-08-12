@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  subscriptionTier String   @default("FREE") // FREE, MONTHLY, LIFETIME
+  stripeCustomerId String?
+  stripeSubscriptionId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  charts        Chart[]
+  subscriptions Subscription[]
+  
+  @@map("users")
+}
+
+model Chart {
+  id          String   @id @default(cuid())
+  name        String
+  category    String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  dataPoints  DataPoint[]
+  
+  @@map("charts")
+}
+
+model DataPoint {
+  id          String   @id @default(cuid())
+  name        String
+  measurement Float
+  date        DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  chartId     String
+  chart       Chart    @relation(fields: [chartId], references: [id], onDelete: Cascade)
+  
+  @@map("data_points")
+}
+
+model Subscription {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type            String   // MONTHLY, LIFETIME
+  status          String   // ACTIVE, CANCELLED, EXPIRED
+  stripePriceId   String?
+  stripeSubscriptionId String?
+  
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@unique([userId, type])
+  @@map("subscriptions")
+}
